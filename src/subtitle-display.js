@@ -21,6 +21,7 @@ const SubtitleDisplay = (() => {
   // ============ 字幕计时器 ============
   let _displayTimer = null;     // 字幕显示时长计时器
   let _fadeTimer = null;        // 淡入淡出计时器
+  let _showGeneration = 0;      // 显示代数：每次showSubtitle递增，防止旧回调覆盖新内容
 
   /**
    * 初始化字幕显示系统
@@ -225,6 +226,8 @@ const SubtitleDisplay = (() => {
 
   /**
    * 显示字幕（带淡入淡出动画）
+   * 修复重复堆叠：每次调用先彻底清除旧内容，再显示新字幕
+   * 使用代数计数器确保异步回调不会覆盖更新的字幕
    * @param {string} original - 原文
    * @param {string} translated - 译文（null表示翻译失败）
    * @param {number} [duration] - 显示时长（毫秒），0表示不自动消失
@@ -237,10 +240,14 @@ const SubtitleDisplay = (() => {
       if (!_container) return;
     }
 
-    // 如果内容没变，不执行动画
+    // 去重：如果原文和译文都没变化，不执行任何操作
     if (original === _currentOriginal && translated === _currentTranslated) return;
 
-    // 清除之前的计时器
+    // 递增代数，使旧的setTimeout回调失效
+    _showGeneration++;
+    const thisGeneration = _showGeneration;
+
+    // 彻底清除所有旧的计时器
     if (_displayTimer) {
       clearTimeout(_displayTimer);
       _displayTimer = null;
@@ -250,14 +257,24 @@ const SubtitleDisplay = (() => {
       _fadeTimer = null;
     }
 
-    // 淡出当前字幕
+    // 立即更新内部状态
+    _currentOriginal = original;
+    _currentTranslated = translated;
+
+    // 先淡出（快速）
     _container.classList.add('yt-trans-fade-out');
     _container.classList.remove('yt-trans-fade-in');
 
-    // 150ms后更新内容并淡入
+    // 150ms后更新DOM内容并淡入
     _fadeTimer = setTimeout(() => {
-      _currentOriginal = original;
-      _currentTranslated = translated;
+      // 代数检查：如果在等待期间又有新的showSubtitle调用，放弃本次更新
+      if (thisGeneration !== _showGeneration) return;
+
+      // 清空旧内容后再写入新内容（防止堆叠）
+      _originalLine.textContent = '';
+      _translatedLine.textContent = '';
+      _statusBadge.textContent = '';
+      _statusBadge.style.display = 'none';
 
       // 设置原文
       _originalLine.textContent = original || '';
@@ -273,7 +290,6 @@ const SubtitleDisplay = (() => {
         _statusBadge.style.display = 'inline';
       } else {
         _translatedLine.textContent = translated || '';
-        _statusBadge.style.display = 'none';
       }
 
       updateDisplayMode();
@@ -289,6 +305,8 @@ const SubtitleDisplay = (() => {
         const adjustedDuration = duration / rate; // 根据播放速度缩放
 
         _displayTimer = setTimeout(() => {
+          // 代数检查：确保不会误清除更新的字幕
+          if (thisGeneration !== _showGeneration) return;
           fadeOut();
         }, adjustedDuration);
       }
@@ -319,6 +337,8 @@ const SubtitleDisplay = (() => {
    * 清空显示
    */
   function clearDisplay() {
+    // 递增代数，使所有旧的异步回调失效
+    _showGeneration++;
     if (_displayTimer) {
       clearTimeout(_displayTimer);
       _displayTimer = null;
@@ -331,7 +351,10 @@ const SubtitleDisplay = (() => {
     _currentTranslated = '';
     if (_originalLine) _originalLine.textContent = '';
     if (_translatedLine) _translatedLine.textContent = '';
-    if (_statusBadge) _statusBadge.style.display = 'none';
+    if (_statusBadge) {
+      _statusBadge.textContent = '';
+      _statusBadge.style.display = 'none';
+    }
     if (_container) {
       _container.classList.remove('yt-trans-fade-in');
       _container.classList.add('yt-trans-fade-out');

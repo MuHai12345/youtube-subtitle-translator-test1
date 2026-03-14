@@ -274,37 +274,47 @@ const SubtitleCapture = (() => {
 
   /**
    * 对字幕容器设置MutationObserver
+   * 增强去重：使用防抖避免同一字幕的多次DOM突变触发重复回调
    * @param {Element} container - 字幕容器DOM元素
    */
   function observeCaptionContainer(container) {
     if (_domObserver) _domObserver.disconnect();
 
-    _domObserver = new MutationObserver((mutations) => {
-      // 从字幕容器中提取当前显示的文本
-      const segments = container.querySelectorAll(
-        '.ytp-caption-segment, .captions-text span, .ytp-caption-window-container span'
-      );
-      
-      let fullText = '';
-      if (segments.length > 0) {
-        fullText = Array.from(segments).map(s => s.textContent).join(' ').trim();
-      } else {
-        // 备用：直接取容器文本
-        fullText = container.textContent.trim();
-      }
+    // 防抖定时器，合并快速连续的DOM突变
+    let _mutationDebounceTimer = null;
 
-      // 去重：如果和上次捕获的文本相同，跳过
-      if (fullText && fullText !== _lastCapturedText) {
-        _lastCapturedText = fullText;
-        const video = document.querySelector('video');
-        const currentTime = video ? video.currentTime : 0;
+    _domObserver = new MutationObserver((mutations) => {
+      // 用防抖合并短时间内的连续突变（YouTube渲染字幕时常触发多次）
+      if (_mutationDebounceTimer) clearTimeout(_mutationDebounceTimer);
+      _mutationDebounceTimer = setTimeout(() => {
+        _mutationDebounceTimer = null;
+
+        // 从字幕容器中提取当前显示的文本
+        const segments = container.querySelectorAll(
+          '.ytp-caption-segment, .captions-text span, .ytp-caption-window-container span'
+        );
         
-        logInfo(`[DOM捕获] ${fullText.substring(0, 50)}... @${currentTime.toFixed(1)}s`);
-        
-        if (_onSubtitleCallback) {
-          _onSubtitleCallback(fullText, currentTime);
+        let fullText = '';
+        if (segments.length > 0) {
+          fullText = Array.from(segments).map(s => s.textContent).join(' ').trim();
+        } else {
+          // 备用：直接取容器文本
+          fullText = container.textContent.trim();
         }
-      }
+
+        // 去重：如果和上次捕获的文本相同，跳过
+        if (fullText && fullText !== _lastCapturedText) {
+          _lastCapturedText = fullText;
+          const video = document.querySelector('video');
+          const currentTime = video ? video.currentTime : 0;
+          
+          logInfo(`[DOM捕获] ${fullText.substring(0, 50)}... @${currentTime.toFixed(1)}s`);
+          
+          if (_onSubtitleCallback) {
+            _onSubtitleCallback(fullText, currentTime);
+          }
+        }
+      }, 100); // 100ms防抖，合并同一字幕的多次DOM更新
     });
 
     _domObserver.observe(container, {
