@@ -22,6 +22,7 @@
   let _domBuffer = [];           // DOM模式下累积的字幕文本
   let _domBufferTimer = null;    // DOM批量翻译定时器
   const DOM_BUFFER_DELAY = 800;  // 800ms内的字幕合并为一批
+  let _lastDomText = '';         // 上一次DOM模式处理的文本（强去重）
 
   /**
    * 初始化插件
@@ -270,6 +271,7 @@
 
   /**
    * DOM模式字幕回调
+   * 增强去重：对比上一次处理的文本，完全相同或仅尾部追加字符时跳过
    * @param {string} text - 捕获到的字幕文本
    * @param {number} timestamp - 时间戳
    */
@@ -279,6 +281,17 @@
     // 清理文本
     const cleanText = SubtitlePreprocessor.cleanDomText(text);
     if (!cleanText) return;
+
+    // 强去重：和上一条完全相同则跳过
+    if (cleanText === _lastDomText) return;
+
+    // 也跳过仅尾部追加少量字符的情况（YouTube逐字渲染同一句字幕）
+    if (_lastDomText && cleanText.startsWith(_lastDomText) && 
+        cleanText.length - _lastDomText.length < 5) {
+      return;
+    }
+
+    _lastDomText = cleanText;
 
     // 检测语种
     const lang = LanguageDetector.detect(cleanText);
@@ -492,6 +505,7 @@
     _processedSubtitles = null;
     _lastDisplayedIndex = -1;
     _domBuffer = [];
+    _lastDomText = '';
     _isActive = false;
   }
 
