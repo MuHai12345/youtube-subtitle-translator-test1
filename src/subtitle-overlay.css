@@ -1,0 +1,104 @@
+/**
+ * subtitle-overlay.css - 字幕覆盖层样式
+ * 定义双语字幕的布局、动画和视觉层次
+ */
+
+/* ============ 字幕容器 ============ */
+.yt-trans-container {
+  position: absolute;
+  bottom: 60px;                  /* 距视频底部60px，避开进度条 */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 85%;                    /* 不超过视频宽度的85% */
+  max-width: 85%;
+  z-index: 60;                   /* 高于YouTube原生字幕层 */
+  text-align: center;
+  pointer-events: none;          /* 不拦截鼠标事件 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;                      /* 原文和译文间距4px */
+  
+  /* 淡入淡出过渡 */
+  opacity: 0;
+  transition: opacity 150ms ease-in-out;
+}
+
+/* 淡入状态 */
+.yt-trans-container.yt-trans-fade-in {
+  opacity: 1;
+}
+
+/* 淡出状态 */
+.yt-trans-container.yt-trans-fade-out {
+  opacity: 0;
+}
+
+/* ============ 原文行 ============ */
+.yt-trans-original {
+  font-family: 'YouTube Noto', 'Roboto', 'Arial', 'Noto Sans SC', sans-serif;
+  font-size: 16px;                          /* 比译文小2px，默认值 */
+  color: rgba(255, 255, 255, 0.75);         /* 浅灰白色 */
+  line-height: 1.4;
+  text-shadow: 
+    1px 1px 2px rgba(0, 0, 0, 0.8),
+    -1px -1px 2px rgba(0, 0, 0, 0.8);      /* 文字阴影增强可读性 */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  padding: 2px 4px;
+}
+
+/* ============ 译文行 ============ */
+.yt-trans-translated {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+  font-size: 18px;                          /* 默认18px，用户可调 */
+  color: #FFFFFF;                           /* 纯白色 */
+  line-height: 1.5;
+  background-color: rgba(0, 0, 0, 0.7);    /* 半透明黑色背景 */
+  border-radius: 4px;
+  padding: 4px 8px;                         /* 左右内边距8px */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  display: inline-block;
+}
+
+/* 译文为空时隐藏背景 */
+.yt-trans-translated:empty {
+  background: none;
+  padding: 0;
+}
+
+/* ============ 状态标记 ============ */
+.yt-trans-status {
+  font-family: sans-serif;
+  font-size: 12px;
+  color: rgba(180, 180, 180, 0.8);         /* 小字灰色 */
+  display: none;
+  margin-top: 2px;
+}
+
+/* ============ 全屏模式适配 ============ */
+.html5-video-player.ytp-fullscreen .yt-trans-container {
+  bottom: 80px;                              /* 全屏时底部间距加大 */
+}
+
+/* ============ 迷你播放器模式 ============ */
+.html5-video-player.ytp-player-minimized .yt-trans-container {
+  bottom: 40px;
+  width: 90%;
+}
+
+.html5-video-player.ytp-player-minimized .yt-trans-original {
+  font-size: 12px;
+}
+
+.html5-video-player.ytp-player-minimized .yt-trans-translated {
+  font-size: 14px;
+}
+
+/* ============ 宽屏影院模式 ============ */
+.html5-video-player.ytp-big-mode .yt-trans-container {
+  bottom: 70px;
+}

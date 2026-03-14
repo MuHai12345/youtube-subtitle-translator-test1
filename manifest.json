@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube 字幕翻译助手",
+  "version": "1.0.0",
+  "description": "实时捕获YouTube视频字幕并翻译为简体中文，支持英语、日语、韩语，使用DeepSeek AI引擎",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://api.deepseek.com/*",
+    "https://*.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/watch*"],
+      "js": [
+        "src/utils.js",
+        "src/language-detector.js",
+        "src/subtitle-capture.js",
+        "src/subtitle-preprocessor.js",
+        "src/translation-engine.js",
+        "src/subtitle-display.js",
+        "src/content.js"
+      ],
+      "css": ["src/subtitle-overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
